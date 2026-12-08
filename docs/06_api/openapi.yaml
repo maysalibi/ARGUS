@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: ARGUS API
+  description: Evidence-Aware Cyber Threat Intelligence & Analysis Platform (MVP slice)
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /reports/:
+    post:
+      summary: Upload a CTI report (FR-001)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, raw_text]
+              properties:
+                title: { type: string }
+                source_url: { type: string, nullable: true }
+                raw_text: { type: string }
+      responses:
+        "200":
+          description: Created report
+  /reports/{report_id}/process:
+    post:
+      summary: Run NLP extraction pipeline on a report (FR-002/003/004)
+      parameters:
+        - in: path
+          name: report_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Processed report
+  /reports/{report_id}/entities:
+    get:
+      summary: List entities extracted from a report
+      parameters:
+        - in: path
+          name: report_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /reports/{report_id}/claims:
+    get:
+      summary: List claims extracted from a report
+      parameters:
+        - in: path
+          name: report_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /incidents/:
+    post:
+      summary: Create an incident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string, nullable: true }
+      responses:
+        "200": { description: Created incident }
+  /incidents/{incident_id}/hypotheses/{candidate_entity_id}:
+    post:
+      summary: Generate a scored hypothesis for a candidate entity (FR-006)
+      parameters:
+        - in: path
+          name: incident_id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: candidate_entity_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Generated hypothesis }
+  /incidents/{incident_id}/hypotheses:
+    get:
+      summary: List hypotheses for an incident
+      parameters:
+        - in: path
+          name: incident_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /assistant/ask:
+    post:
+      summary: Ask the citation-verified analyst assistant (FR-008)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [incident_id, question]
+              properties:
+                incident_id: { type: string }
+                question: { type: string }
+      responses:
+        "200":
+          description: Grounded (or mock) answer with cited evidence ids
+# NOTE: this file is hand-written to match app/api/*.py exactly, rather than
+# auto-generated, because network access wasn't available in the authoring
+# environment to run `python -c "import app.main; ...openapi()"`. Regenerate
+# with FastAPI's built-in /openapi.json once the app is running to keep this
+# in sync going forward.

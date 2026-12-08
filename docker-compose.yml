@@ -1,0 +1,40 @@
+version: "3.9"
+
+# MVP deployment: FastAPI + PostgreSQL only. Neo4j is documented in
+# docs/04_architecture/architecture.md as the target for the full knowledge
+# graph (UC-007) but is NOT wired into this slice's code yet — see
+# docs/IMPLEMENTATION_STATUS.md. Adding it is a drop-in service block below,
+# commented out, to keep this compose file honest about what's implemented.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: argus
+      POSTGRES_PASSWORD: argus_dev_password
+      POSTGRES_DB: argus
+    ports:
+      - "5432:5432"
+    volumes:
+      - argus_pg_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    environment:
+      ARGUS_DATABASE_URL: postgresql+psycopg2://argus:argus_dev_password@postgres:5432/argus
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+
+  # neo4j:
+  #   image: neo4j:5
+  #   environment:
+  #     NEO4J_AUTH: neo4j/argus_dev_password
+  #   ports:
+  #     - "7474:7474"
+  #     - "7687:7687"
+  #   NOTE: not consumed by backend code yet (future_work.md, FR-KG-001).
+
+volumes:
+  argus_pg_data:
